@@ -1,14 +1,18 @@
-const mysql = require("mysql");
+const mysql = require("mysql2");
 
-// A conexão NÃO informa "database" de propósito: na primeira execução o banco
-// ainda pode não existir. O arquivo database/create.sql (executado por
-// createTables.js) cria o banco finan_security e já faz o USE nele.
-const connection = mysql.createConnection({
+// Tudo vem de variáveis de ambiente (.env local ou painel da hospedagem).
+const nome = process.env.DB_NAME || "finan_security";
+
+const config = {
     host: process.env.DB_HOST || "localhost",
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
+    ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : undefined,
     multipleStatements: true
-});
+};
 
-module.exports = connection;
+// O pool reabre conexões sozinho.
+const pool = mysql.createPool({ ...config, database: nome });
+
+module.exports = { nome, config, pool };

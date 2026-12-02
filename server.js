@@ -1,47 +1,31 @@
 require("dotenv").config();
 
+const path = require("path");
 const express = require("express");
-const cors = require("cors");
-const connection = require("./src/config/database");
 const createTables = require("./src/config/createTables");
 const apiRoutes = require("./src/routes");
 
 const app = express();
 const port = process.env.PORT || 3001;
 
-app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// API em /api e frontend na raiz: um único serviço atende tudo.
 app.use("/api", apiRoutes);
-
-app.get("/", (req, res) => {
-    res.json({
-        sistema: "Finan Security",
-        status: "API funcionando",
-        endpoints: "/api"
-    });
-});
-
-app.use((req, res) => {
+app.use("/api", (req, res) => {
     res.status(404).json({ erro: "Rota não encontrada." });
 });
+app.use(express.static(path.join(__dirname, "frontend")));
 
-connection.connect((error) => {
+createTables((error) => {
     if (error) {
-        console.error("Erro ao conectar ao MySQL:", error.message);
+        console.error("Erro ao preparar o banco de dados:", error.message);
         process.exit(1);
     }
 
-    console.log("Conectado ao MySQL.");
-    createTables(connection, (tableError) => {
-        if (tableError) {
-            console.error("Erro ao preparar as tabelas:", tableError.message);
-            process.exit(1);
-        }
-
-        app.listen(port, () => {
-            console.log(`Finan Security rodando em http://localhost:${port}`);
-        });
+    app.listen(port, () => {
+        console.log(`Finan Security rodando na porta ${port}`);
     });
 });
 

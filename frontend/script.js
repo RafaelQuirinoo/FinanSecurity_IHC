@@ -1,5 +1,5 @@
 // Endereço da API e dados da tela (o usuário é o último cadastrado, ainda sem login)
-const API = "http://localhost:3001/api";
+const API = "/api";
 
 let usuario = null;
 let contas = [];
@@ -398,5 +398,5 @@ buscar("/usuarios")
         return carregarDados().then(abrirVisao);
     })
     .catch(function () {
-        mostrarErro(new Error("Não foi possível carregar os dados. Verifique se o servidor está rodando em " + API + "."));
+        mostrarErro(new Error("Não foi possível carregar os dados. Verifique se o servidor está no ar."));
     });

@@ -13,6 +13,7 @@
             <nav class="menu" id="menu" hidden>
                 <button class="link" onclick="abrirVisao()">Visão geral</button>
                 <button class="link" onclick="abrirMovimentacoes()">Movimentações</button>
+                <button class="link" onclick="sair()">Sair</button>
             </nav>
             <span class="usuario" id="usuario"></span>
         </div>
@@ -217,6 +218,17 @@
             </form>
         </section>
 
+        <section class="tela estreita" id="tela-login" hidden>
+            <h1>Entrar no Finan Security</h1>
+            <p class="suave">Use seu e-mail e senha para acessar.</p>
+            <form class="cartao formulario" onsubmit="fazerLogin(event)" id="form-login">
+                <label>E-mail <input class="campo" name="email" type="email" maxlength="150" required></label>
+                <label>Senha <input class="campo" name="senha" type="password" required></label>
+                <button class="botao-escuro" type="submit">Entrar</button>
+            </form>
+            <p class="suave">Ainda não tem conta? <button class="link verde" onclick="mostrarTela('cadastro')">Cadastre-se</button></p>
+        </section>
+
         <section class="tela estreita" id="tela-cadastro" hidden>
             <h1>Bem-vindo ao Finan Security</h1>
             <p class="suave">Crie seu usuário para começar.</p>
@@ -226,6 +238,7 @@
                 <label>Senha (mínimo 6 caracteres) <input class="campo" name="senha" type="password" minlength="6" required></label>
                 <button class="botao-escuro" type="submit">Cadastrar</button>
             </form>
+            <p class="suave">Já tem conta? <button class="link verde" onclick="mostrarTela('login')">Entrar</button></p>
         </section>
     </main>
 

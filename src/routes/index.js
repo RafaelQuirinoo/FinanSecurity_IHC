@@ -1,5 +1,6 @@
 const express = require("express");
 const asyncRoute = require("../utils/asyncRoute");
+const autenticar = require("../utils/autenticar");
 const usuarios = require("../controllers/usuarioController");
 const contas = require("../controllers/contaController");
 const categorias = require("../controllers/categoriaController");
@@ -9,8 +10,14 @@ const notificacoes = require("../controllers/notificacaoController");
 
 const router = express.Router();
 
+// Rotas públicas
 router.post("/usuarios", asyncRoute(usuarios.criar));
-router.get("/usuarios", asyncRoute(usuarios.listar));
+router.post("/login", asyncRoute(usuarios.login));
+
+// Tudo daqui para baixo exige token
+router.use(autenticar);
+
+router.get("/me", asyncRoute(usuarios.me));
 
 router.post("/contas", asyncRoute(contas.criar));
 router.get("/contas", asyncRoute(contas.listar));

@@ -1,6 +1,7 @@
-// Endereço da API e dados da tela (o usuário é o último cadastrado, ainda sem login)
+// Endereço da API e dados da tela (o token do login fica guardado no navegador)
 const API = "/api";
 
+let token = localStorage.getItem("token");
 let usuario = null;
 let contas = [];
 let categorias = [];
@@ -44,9 +45,18 @@ function textoValor(mov) {
 
 // Faz a busca de dados na API e devolve o resultado já em JSON
 function buscar(caminho, opcoes) {
+    opcoes = opcoes || {};
+    opcoes.headers = opcoes.headers || {};
+    if (token) {
+        opcoes.headers.Authorization = "Bearer " + token;
+    }
     return fetch(API + caminho, opcoes).then(function (resposta) {
         return resposta.json().then(function (dados) {
             if (!resposta.ok) {
+                // Token vencido ou inválido: volta para o login
+                if (resposta.status === 401 && token) {
+                    sair();
+                }
                 throw new Error(dados.erro);
             }
             return dados;
@@ -78,10 +88,10 @@ function mostrarTela(nome) {
 
 function carregarDados() {
     return Promise.all([
-        buscar("/contas?usuario_id=" + usuario.id),
+        buscar("/contas"),
         buscar("/categorias"),
-        buscar("/movimentacoes?usuario_id=" + usuario.id),
-        buscar("/notificacoes?usuario_id=" + usuario.id)
+        buscar("/movimentacoes"),
+        buscar("/notificacoes")
     ]).then(function (resultado) {
         contas = resultado[0];
         categorias = resultado[1];
@@ -301,7 +311,6 @@ function enviarRevisao(evento) {
 
     enviar("/revisoes", {
         movimentacao_id: movimentoAtual.id,
-        usuario_id: usuario.id,
         motivo: motivo
     }).then(function (revisao) {
         pegar("protocolo").textContent = "FS-" + revisao.id;
@@ -340,7 +349,6 @@ function salvarConta(evento) {
     const form = pegar("form-conta");
 
     enviar("/contas", {
-        usuario_id: usuario.id,
         nome: form.nome.value,
         saldo: form.saldo.value || 0
     }).then(carregarDados).then(function () {
@@ -374,10 +382,31 @@ function salvarUsuario(evento) {
         nome: form.nome.value,
         email: form.email.value,
         senha: form.senha.value
-    }).then(function (novo) {
-        entrar(novo);
-        return carregarDados();
-    }).then(abrirVisao).catch(mostrarErro);
+    }).then(function (resposta) {
+        form.reset();
+        return abrirSessao(resposta);
+    }).catch(mostrarErro);
+}
+
+function fazerLogin(evento) {
+    evento.preventDefault();
+    const form = pegar("form-login");
+
+    enviar("/login", {
+        email: form.email.value,
+        senha: form.senha.value
+    }).then(function (resposta) {
+        form.reset();
+        return abrirSessao(resposta);
+    }).catch(mostrarErro);
+}
+
+// Guarda o token, mostra o usuário e abre a visão geral
+function abrirSessao(resposta) {
+    token = resposta.token;
+    localStorage.setItem("token", token);
+    entrar(resposta.usuario);
+    return carregarDados().then(abrirVisao);
 }
 
 function entrar(pessoa) {
@@ -386,17 +415,28 @@ function entrar(pessoa) {
     pegar("menu").hidden = false;
 }
 
-// Carrega a página inicial (sem usuários, abre o cadastro)
-buscar("/usuarios")
-    .then(function (usuarios) {
-        if (usuarios.length === 0) {
-            mostrarTela("cadastro");
-            return;
-        }
+function sair() {
+    token = null;
+    usuario = null;
+    contas = [];
+    movimentacoes = [];
+    notificacoes = [];
+    localStorage.removeItem("token");
+    pegar("usuario").textContent = "";
+    pegar("menu").hidden = true;
+    mostrarTela("login");
+}
 
-        entrar(usuarios[usuarios.length - 1]);
-        return carregarDados().then(abrirVisao);
-    })
-    .catch(function () {
-        mostrarErro(new Error("Não foi possível carregar os dados. Verifique se o servidor está no ar."));
-    });
+// Ao abrir a página: sem token vai para o login; com token confere se ainda vale
+if (!token) {
+    mostrarTela("login");
+} else {
+    buscar("/me")
+        .then(function (pessoa) {
+            entrar(pessoa);
+            return carregarDados().then(abrirVisao);
+        })
+        .catch(function (erro) {
+            mostrarErro(token ? new Error("Não foi possível carregar os dados. Verifique se o servidor está no ar.") : erro);
+        });
+}

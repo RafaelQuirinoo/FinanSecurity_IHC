@@ -1,6 +1,7 @@
 const express = require("express");
 const asyncRoute = require("../utils/asyncRoute");
 const autenticar = require("../utils/autenticar");
+const autenticarAdmin = require("../utils/autenticarAdmin");
 const usuarios = require("../controllers/usuarioController");
 const contas = require("../controllers/contaController");
 const categorias = require("../controllers/categoriaController");
@@ -14,7 +15,11 @@ const router = express.Router();
 router.post("/usuarios", asyncRoute(usuarios.criar));
 router.post("/login", asyncRoute(usuarios.login));
 
-// Tudo daqui para baixo exige token
+// Rotas administrativas usam uma chave separada do login dos usuários.
+router.get("/admin/revisoes", autenticarAdmin, asyncRoute(revisoes.listarTodas));
+router.put("/admin/revisoes/:id", autenticarAdmin, asyncRoute(revisoes.atualizarStatus));
+
+// Tudo daqui para baixo exige token de usuário
 router.use(autenticar);
 
 router.get("/me", asyncRoute(usuarios.me));

@@ -12,6 +12,16 @@ module.exports = function createTables(callback) {
     const conexao = mysql.createConnection(config);
     conexao.query("CREATE DATABASE IF NOT EXISTS `" + nome + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", () => {
         conexao.end();
-        pool.query(tabelas, (error) => callback(error));
+        pool.query(tabelas, (error) => {
+            if (error) return callback(error);
+            pool.query("SHOW COLUMNS FROM revisoes LIKE 'status'", (erroColuna, colunas) => {
+                if (erroColuna) return callback(erroColuna);
+                if (colunas.length) return callback(null);
+                pool.query(
+                    "ALTER TABLE revisoes ADD COLUMN status ENUM('pendente','em_analise','aprovada','recusada') NOT NULL DEFAULT 'pendente'",
+                    callback
+                );
+            });
+        });
     });
 };

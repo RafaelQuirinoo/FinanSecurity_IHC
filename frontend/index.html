@@ -13,6 +13,8 @@
             <nav class="menu" id="menu" hidden>
                 <button class="link" onclick="abrirVisao()">Visão geral</button>
                 <button class="link" onclick="abrirMovimentacoes()">Movimentações</button>
+                <button class="link" onclick="abrirRevisoes()">Minhas revisões</button>
+                <button class="link" onclick="abrirPainelAdmin()">Painel administrativo</button>
                 <button class="link" onclick="abrirContas()">Contas</button>
                 <button class="link" onclick="sair()">Sair</button>
             </nav>
@@ -87,9 +89,38 @@
                 <button class="chip" onclick="filtrar('entrada', this)">Entradas</button>
                 <button class="chip" onclick="filtrar('despesa', this)">Saídas</button>
             </div>
+            <div class="filtros">
+                <label>Conta<select class="campo" id="filtro-conta" onchange="mostrarLista()"><option value="">Todas as contas</option></select></label>
+                <label>Categoria<select class="campo" id="filtro-categoria" onchange="mostrarLista()"><option value="">Todas as categorias</option></select></label>
+                <label>De<input class="campo" type="date" id="data-inicio" onchange="mostrarLista()"></label>
+                <label>Até<input class="campo" type="date" id="data-fim" onchange="mostrarLista()"></label>
+                <button class="botao-claro" type="button" onclick="limparFiltros()">Limpar filtros</button>
+            </div>
 
             <ul class="lista" id="lista-mov"></ul>
             <p class="suave" id="rodape-lista"></p>
+        </section>
+
+        <section class="tela" id="tela-revisoes" hidden>
+            <div class="cabecalho">
+                <div>
+                    <h1>Minhas revisões</h1>
+                    <p class="suave">Acompanhe o andamento das solicitações enviadas.</p>
+                </div>
+                <button class="botao-claro" onclick="abrirMovimentacoes()">Voltar às movimentações</button>
+            </div>
+            <ul class="lista" id="lista-revisoes"></ul>
+        </section>
+
+        <section class="tela" id="tela-admin" hidden>
+            <div class="cabecalho">
+                <div>
+                    <h1>Painel administrativo</h1>
+                    <p class="suave">Analise as solicitações e atualize o andamento das revisões.</p>
+                </div>
+                <button class="botao-claro" onclick="abrirVisao()">Voltar</button>
+            </div>
+            <ul class="lista" id="lista-admin-revisoes"></ul>
         </section>
 
         <section class="tela estreita" id="tela-detalhe" hidden>

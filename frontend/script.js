@@ -7,9 +7,11 @@ let contas = [];
 let categorias = [];
 let movimentacoes = [];
 let notificacoes = [];
+let revisoes = [];
 
 let movimentoAtual = null;
 let filtroTipo = "";
+let chaveAdmin = sessionStorage.getItem("adminToken") || "";
 
 function pegar(id) {
     return document.getElementById(id);
@@ -91,12 +93,15 @@ function carregarDados() {
         buscar("/contas"),
         buscar("/categorias"),
         buscar("/movimentacoes"),
-        buscar("/notificacoes")
+        buscar("/notificacoes"),
+        buscar("/revisoes")
     ]).then(function (resultado) {
         contas = resultado[0];
         categorias = resultado[1];
         movimentacoes = resultado[2];
         notificacoes = resultado[3];
+        revisoes = resultado[4];
+        preencherFiltros();
     });
 }
 
@@ -222,8 +227,36 @@ function abrirMovimentacoes() {
     mostrarLista();
 }
 
+function preencherFiltros() {
+    const filtroConta = pegar("filtro-conta");
+    const filtroCategoria = pegar("filtro-categoria");
+    if (!filtroConta || !filtroCategoria) return;
+
+    const contaSelecionada = filtroConta.value;
+    const categoriaSelecionada = filtroCategoria.value;
+    filtroConta.innerHTML = '<option value="">Todas as contas</option>';
+    filtroCategoria.innerHTML = '<option value="">Todas as categorias</option>';
+
+    contas.forEach(function (conta) {
+        const opcao = criar("option", "", conta.nome);
+        opcao.value = conta.id;
+        filtroConta.appendChild(opcao);
+    });
+    categorias.forEach(function (categoria) {
+        const opcao = criar("option", "", categoria.nome);
+        opcao.value = categoria.id;
+        filtroCategoria.appendChild(opcao);
+    });
+    filtroConta.value = contaSelecionada;
+    filtroCategoria.value = categoriaSelecionada;
+}
+
 function mostrarLista() {
-    const busca = pegar("busca").value.toLowerCase();
+    const busca = pegar("busca").value.toLowerCase().trim();
+    const contaId = pegar("filtro-conta").value;
+    const categoriaId = pegar("filtro-categoria").value;
+    const dataInicio = pegar("data-inicio").value;
+    const dataFim = pegar("data-fim").value;
     const lista = pegar("lista-mov");
     lista.innerHTML = "";
 
@@ -233,29 +266,40 @@ function mostrarLista() {
 
     movimentacoes.forEach(function (mov) {
         const texto = (mov.descricao + " " + (mov.categoria || "")).toLowerCase();
-        if (filtroTipo !== "" && mov.tipo !== filtroTipo) {
-            return;
-        }
-        if (!texto.includes(busca)) {
-            return;
-        }
+        const data = new Date(mov.data_movimentacao);
+        const dataMov = [data.getFullYear(), String(data.getMonth() + 1).padStart(2, "0"), String(data.getDate()).padStart(2, "0")].join("-");
+
+        if (filtroTipo && mov.tipo !== filtroTipo) return;
+        if (!texto.includes(busca)) return;
+        if (contaId && String(mov.conta_id) !== contaId) return;
+        if (categoriaId && String(mov.categoria_id) !== categoriaId) return;
+        if (dataInicio && dataMov < dataInicio) return;
+        if (dataFim && dataMov > dataFim) return;
 
         lista.appendChild(criarLinha(mov));
         exibidas++;
-        if (mov.tipo === "entrada") {
-            entradas += Number(mov.valor);
-        } else {
-            saidas += Number(mov.valor);
-        }
+        if (mov.tipo === "entrada") entradas += Number(mov.valor);
+        else saidas += Number(mov.valor);
     });
 
-    if (exibidas === 0) {
-        lista.innerHTML = '<li class="vazio">Nenhuma movimentação encontrada.</li>';
-    }
+    if (exibidas === 0) lista.innerHTML = '<li class="vazio">Nenhuma movimentação encontrada.</li>';
     pegar("p-saldo").textContent = formatarMoeda(entradas - saidas);
     pegar("p-entradas").textContent = "+ " + formatarMoeda(entradas);
     pegar("p-saidas").textContent = "- " + formatarMoeda(saidas);
     pegar("rodape-lista").textContent = "Exibindo " + exibidas + " de " + movimentacoes.length + " movimentações";
+}
+
+function limparFiltros() {
+    pegar("busca").value = "";
+    pegar("filtro-conta").value = "";
+    pegar("filtro-categoria").value = "";
+    pegar("data-inicio").value = "";
+    pegar("data-fim").value = "";
+    filtroTipo = "";
+    document.querySelectorAll(".chip").forEach(function (chip) {
+        chip.classList.toggle("ativo", chip.textContent.trim() === "Todas");
+    });
+    mostrarLista();
 }
 
 function filtrar(tipo, botao) {
@@ -265,6 +309,131 @@ function filtrar(tipo, botao) {
     });
     botao.classList.add("ativo");
     mostrarLista();
+}
+
+function abrirRevisoes() {
+    Promise.all([buscar("/revisoes"), buscar("/notificacoes")]).then(function (resultado) {
+        revisoes = resultado[0];
+        notificacoes = resultado[1];
+        renderizarRevisoes();
+    }).catch(mostrarErro);
+}
+
+function renderizarRevisoes() {
+    mostrarTela("revisoes");
+    const lista = pegar("lista-revisoes");
+    lista.innerHTML = "";
+
+    if (revisoes.length === 0) {
+        lista.innerHTML = '<li class="vazio">Você ainda não solicitou nenhuma revisão.</li>';
+        return;
+    }
+
+    revisoes.forEach(function (revisao) {
+        const texto = document.createElement("div");
+        texto.className = "item-texto";
+        texto.appendChild(criar("span", "item-titulo", revisao.movimentacao));
+        texto.appendChild(criar("span", "item-info", "Protocolo FS-" + revisao.id + " • " + formatarData(revisao.criado_em)));
+        texto.appendChild(criar("span", "item-info", "Motivo: " + revisao.motivo));
+        const status = criar("span", "status-revisao status-" + revisao.status, nomeStatus(revisao.status));
+        const item = document.createElement("li");
+        item.className = "revisao-item";
+        item.appendChild(texto);
+        item.appendChild(status);
+        lista.appendChild(item);
+    });
+}
+
+function buscarAdmin(caminho, opcoes) {
+    opcoes = opcoes || {};
+    opcoes.headers = opcoes.headers || {};
+    opcoes.headers["x-admin-token"] = chaveAdmin;
+    if (opcoes.body && !opcoes.headers["Content-Type"]) {
+        opcoes.headers["Content-Type"] = "application/json";
+    }
+    return fetch(API + caminho, opcoes).then(function (resposta) {
+        return resposta.json().then(function (dados) {
+            if (!resposta.ok) throw new Error(dados.erro || "Não foi possível acessar o painel administrativo.");
+            return dados;
+        });
+    });
+}
+
+function abrirPainelAdmin() {
+    if (!chaveAdmin) {
+        const informada = prompt("Informe a chave administrativa configurada no servidor:");
+        if (!informada) return;
+        chaveAdmin = informada.trim();
+        sessionStorage.setItem("adminToken", chaveAdmin);
+    }
+    buscarAdmin("/admin/revisoes").then(function (itens) {
+        mostrarTela("admin");
+        const lista = pegar("lista-admin-revisoes");
+        lista.innerHTML = "";
+        if (itens.length === 0) {
+            lista.innerHTML = '<li class="vazio">Nenhuma revisão solicitada.</li>';
+            return;
+        }
+        itens.forEach(function (revisao) {
+            const item = document.createElement("li");
+            item.className = "revisao-item";
+            const texto = document.createElement("div");
+            texto.className = "item-texto";
+            texto.appendChild(criar("span", "item-titulo", "FS-" + revisao.id + " • " + revisao.movimentacao));
+            texto.appendChild(criar("span", "item-info", revisao.usuario + " (" + revisao.email + ")"));
+            texto.appendChild(criar("span", "item-info", "Motivo: " + revisao.motivo));
+            texto.appendChild(criar("span", "item-info", "Valor: " + formatarMoeda(revisao.valor) + " • " + formatarData(revisao.criado_em)));
+            const controles = document.createElement("div");
+            controles.className = "botoes";
+            const seletor = document.createElement("select");
+            seletor.className = "campo";
+            [
+                ["pendente", "Pendente"],
+                ["em_analise", "Em análise"],
+                ["aprovada", "Aprovada"],
+                ["recusada", "Recusada"]
+            ].forEach(function (opcao) {
+                const elemento = document.createElement("option");
+                elemento.value = opcao[0];
+                elemento.textContent = opcao[1];
+                seletor.appendChild(elemento);
+            });
+            seletor.value = revisao.status;
+            const salvar = criar("button", "botao-claro", "Atualizar status");
+            salvar.onclick = function () {
+                salvar.disabled = true;
+                buscarAdmin("/admin/revisoes/" + revisao.id, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: seletor.value })
+                }).then(abrirPainelAdmin).catch(function (erro) {
+                    salvar.disabled = false;
+                    mostrarErro(erro);
+                });
+            };
+            controles.appendChild(seletor);
+            controles.appendChild(salvar);
+            item.appendChild(texto);
+            item.appendChild(controles);
+            lista.appendChild(item);
+        });
+    }).catch(function (erro) {
+        if (erro.message.indexOf("inválida") >= 0) {
+            chaveAdmin = "";
+            sessionStorage.removeItem("adminToken");
+        }
+        mostrarErro(erro);
+    });
+}
+
+function nomeStatus(status) {
+    const nomes = {
+        pendente: "Pendente",
+        em_analise: "Em análise",
+        aprovada: "Aprovada",
+        recusada: "Recusada"
+    };
+    return nomes[status] || status;
 }
 
 function abrirDetalhe(mov) {
@@ -284,7 +453,7 @@ function abrirDetalhe(mov) {
     pegar("d-pagamento").textContent = mov.forma_pagamento || "Não informada";
     pegar("d-id").textContent = "#FS-" + mov.id;
     pegar("d-categoria").textContent = mov.categoria || "Sem categoria";
-    pegar("d-conta").textContent = conta.nome;
+    pegar("d-conta").textContent = conta ? conta.nome : "Conta não encontrada";
 }
 
 // Abre o formulário de edição já preenchido com a movimentação atual
@@ -537,6 +706,7 @@ function sair() {
     contas = [];
     movimentacoes = [];
     notificacoes = [];
+    revisoes = [];
     localStorage.removeItem("token");
     pegar("usuario").textContent = "";
     pegar("menu").hidden = true;

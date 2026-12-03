@@ -1,4 +1,4 @@
-// Endereço da API e dados da tela (o token do login fica guardado no navegador)
+// Endereço da API e dados da tela
 const API = "/api";
 
 let token = localStorage.getItem("token");

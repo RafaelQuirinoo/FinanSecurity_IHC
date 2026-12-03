@@ -3,15 +3,26 @@ const path = require("path");
 const mysql = require("mysql2");
 const { nome, config, pool } = require("./database");
 
-// Roda ao iniciar: tenta criar o banco e depois cria as tabelas e categorias.
-// Banco hospedado geralmente já vem criado e não deixa executar CREATE DATABASE,
-// então se essa etapa falhar o erro é ignorado e seguimos usando o banco existente (DB_NAME).
+// Ao iniciar, tenta criar o banco e depois cria as tabelas.
+// Se o CREATE DATABASE falhar, segue usando o banco que já existe.
 module.exports = function createTables(callback) {
     const tabelas = fs.readFileSync(path.join(__dirname, "../../database/create.sql"), "utf8");
 
     const conexao = mysql.createConnection(config);
-    conexao.query("CREATE DATABASE IF NOT EXISTS `" + nome + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", () => {
-        conexao.end();
+
+    // Evita que um erro de conexão derrube o app.
+    conexao.on("error", (err) => {
+        console.error("Erro na conexão inicial:", err.code, err.message);
+    });
+
+    conexao.query("CREATE DATABASE IF NOT EXISTS `" + nome + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci", (erroBanco) => {
+        if (erroBanco) {
+            console.error("CREATE DATABASE falhou:", erroBanco.code, erroBanco.message);
+        }
+
+        // destroy() não dá erro se a conexão já caiu.
+        conexao.destroy();
+
         pool.query(tabelas, (error) => {
             if (error) return callback(error);
             pool.query("SHOW COLUMNS FROM revisoes LIKE 'status'", (erroColuna, colunas) => {

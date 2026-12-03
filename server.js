@@ -5,7 +5,7 @@ const express = require("express");
 const createTables = require("./src/config/createTables");
 const apiRoutes = require("./src/routes");
 
-// Segredo usado para assinar os tokens de login (defina no .env ou no painel da hospedagem).
+// Assinatura dos tokens de login
 if (!process.env.JWT_SECRET) {
     console.error("Defina a variável JWT_SECRET (veja o .env.example).");
     process.exit(1);
@@ -17,7 +17,7 @@ const port = process.env.PORT || 3001;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// API em /api e frontend na raiz: um único serviço atende tudo.
+// API em /api e frontend na raiz
 app.use("/api", apiRoutes);
 app.use("/api", (req, res) => {
     res.status(404).json({ erro: "Rota não encontrada." });

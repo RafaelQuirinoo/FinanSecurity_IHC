@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 
-// Protege as rotas: exige "Authorization: Bearer <token>" e guarda o id do usuário em req.usuarioId.
+// Proteção das rotas
 module.exports = function autenticar(req, res, next) {
     const cabecalho = req.headers.authorization || "";
     const token = cabecalho.startsWith("Bearer ") ? cabecalho.slice(7) : "";

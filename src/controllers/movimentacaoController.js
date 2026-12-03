@@ -22,14 +22,13 @@ exports.criar = async (req, res) => {
     const contas = await query("SELECT id FROM contas WHERE id = ? AND usuario_id = ?", [conta_id, req.usuarioId]);
     if (!contas.length) return res.status(404).json({ erro: "Conta não encontrada." });
 
-    // Movimentação, saldo e notificação são salvos juntos: se algum passo falhar, nada é gravado.
+    // Movimentação, saldo e notificação são salvos juntos
     const operacao = tipo === "entrada" ? Number(valor) : -Number(valor);
     const verbo = tipo === "entrada" ? "Entrada" : "Despesa";
     const mensagem = `${verbo} de R$ ${Number(valor).toFixed(2).replace(".", ",")} registrada: ${descricao}`.slice(0, 500);
 
     const result = await transacao(async (q) => {
-        // O saldo vem primeiro: trava a linha da conta logo de início e evita deadlock
-        // entre lançamentos simultâneos na mesma conta.
+        // O saldo vem primeiro
         await q("UPDATE contas SET saldo = saldo + ? WHERE id = ?", [operacao, conta_id]);
         const inserida = await q(
             `INSERT INTO movimentacoes

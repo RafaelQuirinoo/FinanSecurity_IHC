@@ -1,7 +1,7 @@
 module.exports = function asyncRoute(handler) {
     return function (req, res) {
         Promise.resolve(handler(req, res)).catch((error) => {
-            // Erros comuns do MySQL viram respostas claras em vez de 500 genérico.
+            // Erros comuns
             if (error.code === "ER_DUP_ENTRY") {
                 return res.status(409).json({ erro: "Registro duplicado (e-mail ou revisão já cadastrados)." });
             }

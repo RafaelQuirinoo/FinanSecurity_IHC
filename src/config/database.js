@@ -8,12 +8,12 @@ const config = {
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
-    // Alguns MySQL de hospedagem exigem SSL: use DB_SSL=true nesses casos.
+    // Quando MySQL de hospedagem exigir SSL: use DB_SSL=true nesses casos.
     ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : undefined,
     multipleStatements: true
 };
 
-// O pool reabre conexões sozinho (uma conexão única cai por inatividade na hospedagem).
+// O pool reabre conexões sozinho
 const pool = mysql.createPool({ ...config, database: nome });
 
 module.exports = { nome, config, pool };

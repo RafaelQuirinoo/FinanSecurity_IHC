@@ -1,6 +1,17 @@
 const query = require("../utils/query");
 const { transacao } = query;
 
+// Busca a movimentação só se ela pertence ao usuário logado.
+async function buscarDoUsuario(id, usuarioId) {
+    const rows = await query(
+        `SELECT m.* FROM movimentacoes m
+        JOIN contas c ON c.id = m.conta_id
+        WHERE m.id = ? AND c.usuario_id = ?`,
+        [id, usuarioId]
+    );
+    return rows[0];
+}
+
 exports.criar = async (req, res) => {
     const { conta_id, categoria_id = null, descricao, tipo, valor, data_movimentacao, forma_pagamento } = req.body;
     if (!conta_id || !descricao || !["entrada", "despesa"].includes(tipo) ||
@@ -80,6 +91,48 @@ exports.detalhar = async (req, res) => {
     );
     if (!rows.length) return res.status(404).json({ erro: "Movimentação não encontrada." });
     res.json(rows[0]);
+};
+
+exports.atualizar = async (req, res) => {
+    const { categoria_id = null, descricao, tipo, valor, forma_pagamento } = req.body;
+    if (!descricao || !["entrada", "despesa"].includes(tipo) ||
+        !Number.isFinite(Number(valor)) || Number(valor) <= 0) {
+        return res.status(400).json({ erro: "Informe descrição, tipo válido e valor maior que zero." });
+    }
+
+    const antiga = await buscarDoUsuario(req.params.id, req.usuarioId);
+    if (!antiga) return res.status(404).json({ erro: "Movimentação não encontrada." });
+
+    // O saldo desfaz o efeito antigo e aplica o novo, junto com a alteração.
+    const efeitoAntigo = antiga.tipo === "entrada" ? Number(antiga.valor) : -Number(antiga.valor);
+    const efeitoNovo = tipo === "entrada" ? Number(valor) : -Number(valor);
+
+    await transacao(async (q) => {
+        await q("UPDATE contas SET saldo = saldo - ? + ? WHERE id = ?", [efeitoAntigo, efeitoNovo, antiga.conta_id]);
+        await q(
+            `UPDATE movimentacoes
+            SET categoria_id = ?, descricao = ?, tipo = ?, valor = ?, forma_pagamento = ?
+            WHERE id = ?`,
+            [categoria_id, descricao, tipo, valor, forma_pagamento || null, antiga.id]
+        );
+    });
+
+    res.json({ mensagem: "Movimentação atualizada." });
+};
+
+exports.excluir = async (req, res) => {
+    const antiga = await buscarDoUsuario(req.params.id, req.usuarioId);
+    if (!antiga) return res.status(404).json({ erro: "Movimentação não encontrada." });
+
+    // Desfaz o efeito no saldo e apaga a movimentação (a revisão dela é apagada junto).
+    const efeito = antiga.tipo === "entrada" ? Number(antiga.valor) : -Number(antiga.valor);
+
+    await transacao(async (q) => {
+        await q("UPDATE contas SET saldo = saldo - ? WHERE id = ?", [efeito, antiga.conta_id]);
+        await q("DELETE FROM movimentacoes WHERE id = ?", [antiga.id]);
+    });
+
+    res.json({ mensagem: "Movimentação excluída." });
 };
 
 exports.resumo = async (req, res) => {

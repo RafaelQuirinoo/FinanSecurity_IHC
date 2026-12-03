@@ -64,9 +64,9 @@ function buscar(caminho, opcoes) {
     });
 }
 
-function enviar(caminho, dados) {
+function enviar(caminho, dados, metodo) {
     return buscar(caminho, {
-        method: "POST",
+        method: metodo || "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dados)
     });
@@ -287,6 +287,43 @@ function abrirDetalhe(mov) {
     pegar("d-conta").textContent = conta.nome;
 }
 
+// Abre o formulário de edição já preenchido com a movimentação atual
+function abrirEdicao() {
+    mostrarTela("editar");
+    const form = pegar("form-editar");
+    preencherSelect(form.categoria, categorias);
+
+    form.tipo.value = movimentoAtual.tipo;
+    form.descricao.value = movimentoAtual.descricao;
+    form.valor.value = movimentoAtual.valor;
+    form.categoria.value = movimentoAtual.categoria_id;
+    form.pagamento.value = movimentoAtual.forma_pagamento;
+}
+
+function salvarEdicao(evento) {
+    evento.preventDefault();
+    const form = pegar("form-editar");
+
+    enviar("/movimentacoes/" + movimentoAtual.id, {
+        categoria_id: form.categoria.value,
+        descricao: form.descricao.value,
+        tipo: form.tipo.value,
+        valor: form.valor.value,
+        forma_pagamento: form.pagamento.value
+    }, "PUT").then(carregarDados).then(abrirMovimentacoes).catch(mostrarErro);
+}
+
+function excluirMovimentacao() {
+    if (!confirm("Excluir esta movimentação? O saldo da conta será ajustado.")) {
+        return;
+    }
+
+    buscar("/movimentacoes/" + movimentoAtual.id, { method: "DELETE" })
+        .then(carregarDados)
+        .then(abrirMovimentacoes)
+        .catch(mostrarErro);
+}
+
 function abrirRevisao() {
     mostrarTela("revisao");
     pegar("form-revisao").reset();
@@ -389,10 +426,23 @@ function abrirContas() {
         texto.appendChild(criar("span", "item-titulo", conta.nome));
         texto.appendChild(criar("span", "item-info", "Criada em " + formatarData(conta.criado_em)));
 
+        const editar = criar("button", "link verde", "Editar");
+        editar.onclick = function () {
+            renomearConta(conta);
+        };
+        const excluir = criar("button", "link vermelho", "Excluir");
+        excluir.onclick = function () {
+            excluirConta(conta);
+        };
+        const botoes = criar("div", "botoes", "");
+        botoes.appendChild(editar);
+        botoes.appendChild(excluir);
+
         const item = document.createElement("li");
         item.className = "conta";
         item.appendChild(texto);
         item.appendChild(criar("span", "item-valor valor", formatarMoeda(conta.saldo)));
+        item.appendChild(botoes);
         lista.appendChild(item);
     });
 
@@ -400,6 +450,30 @@ function abrirContas() {
         lista.innerHTML = '<li class="vazio">Você ainda não tem contas.</li>';
     }
     pegar("c-total").textContent = formatarMoeda(total);
+}
+
+// Pede o novo nome da conta e salva
+function renomearConta(conta) {
+    const nome = prompt("Novo nome da conta:", conta.nome);
+    if (!nome) {
+        return;
+    }
+
+    enviar("/contas/" + conta.id, { nome: nome }, "PUT")
+        .then(carregarDados)
+        .then(abrirContas)
+        .catch(mostrarErro);
+}
+
+function excluirConta(conta) {
+    if (!confirm("Excluir a conta " + conta.nome + "?")) {
+        return;
+    }
+
+    buscar("/contas/" + conta.id, { method: "DELETE" })
+        .then(carregarDados)
+        .then(abrirContas)
+        .catch(mostrarErro);
 }
 
 // Cadastra uma conta nova

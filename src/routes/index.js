@@ -21,6 +21,8 @@ router.get("/me", asyncRoute(usuarios.me));
 
 router.post("/contas", asyncRoute(contas.criar));
 router.get("/contas", asyncRoute(contas.listar));
+router.put("/contas/:id", asyncRoute(contas.atualizar));
+router.delete("/contas/:id", asyncRoute(contas.excluir));
 
 router.get("/categorias", asyncRoute(categorias.listar));
 
@@ -28,6 +30,8 @@ router.post("/movimentacoes", asyncRoute(movimentacoes.criar));
 router.get("/movimentacoes", asyncRoute(movimentacoes.listar));
 router.get("/movimentacoes/resumo", asyncRoute(movimentacoes.resumo));
 router.get("/movimentacoes/:id", asyncRoute(movimentacoes.detalhar));
+router.put("/movimentacoes/:id", asyncRoute(movimentacoes.atualizar));
+router.delete("/movimentacoes/:id", asyncRoute(movimentacoes.excluir));
 
 router.post("/revisoes", asyncRoute(revisoes.criar));
 router.get("/revisoes", asyncRoute(revisoes.listar));

@@ -118,6 +118,13 @@
                     <div><strong>Não reconhece esta compra?</strong><br><span class="suave">Você pode solicitar uma análise com segurança.</span></div>
                     <button class="botao-escuro" onclick="abrirRevisao()">Solicitar revisão</button>
                 </div>
+                <div class="acao">
+                    <span class="suave">Alterar ou apagar esta movimentação</span>
+                    <div class="botoes">
+                        <button class="botao-claro" onclick="abrirEdicao()">Editar</button>
+                        <button class="botao-claro vermelho" onclick="excluirMovimentacao()">Excluir</button>
+                    </div>
+                </div>
             </div>
             <p class="aviso"><strong>Sua segurança em primeiro lugar.</strong> Nunca solicitaremos sua senha durante este processo.</p>
         </section>
@@ -183,6 +190,32 @@
 
                 <button class="botao-escuro" onclick="abrirVisao()">Voltar à visão geral</button>
             </div>
+        </section>
+
+        <section class="tela estreita" id="tela-editar" hidden>
+            <button class="link cinza" onclick="abrirDetalhe(movimentoAtual)">Voltar</button>
+            <h1>Editar movimentação</h1>
+            <p class="suave">Altere os dados e salve. O saldo da conta será ajustado.</p>
+
+            <form class="cartao formulario" onsubmit="salvarEdicao(event)" id="form-editar">
+                <label>Tipo
+                    <select class="campo" name="tipo">
+                        <option value="despesa">Saída (despesa)</option>
+                        <option value="entrada">Entrada</option>
+                    </select></label>
+                <label>Descrição <input class="campo" name="descricao" maxlength="255" required></label>
+                <label>Valor (R$) <input class="campo" name="valor" type="number" min="0.01" step="0.01" required></label>
+                <label>Categoria <select class="campo" name="categoria"></select></label>
+                <label>Forma de pagamento
+                    <select class="campo" name="pagamento">
+                        <option>Pix</option>
+                        <option>Cartão de débito</option>
+                        <option>Cartão de crédito</option>
+                        <option>Dinheiro</option>
+                        <option>Boleto</option>
+                    </select></label>
+                <button class="botao-escuro" type="submit">Salvar alterações</button>
+            </form>
         </section>
 
         <section class="tela estreita" id="tela-contas" hidden>

@@ -95,6 +95,7 @@ body {
 .link:hover { opacity: 1; }
 .link.verde { color: var(--entrada); opacity: 1; font-weight: 600; }
 .link.cinza { color: var(--suave); }
+.link.vermelho { color: var(--despesa); opacity: 1; }
 .saldo-rotulo .link { margin-left: 8px; color: #fff; text-transform: none; letter-spacing: 0; }
 
 h1 { margin: 4px 0; font-size: 2rem; font-weight: 400; }
@@ -129,6 +130,8 @@ h2 { margin: 4px 0 12px; font-size: 1.125rem; font-weight: 500; }
 .botao-escuro, .botao-claro { padding: 10px 18px; border-radius: 10px; font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
 .botao-escuro { border: 0; background: var(--marca); color: #fff; }
 .botao-claro { border: 1px solid var(--linha); background: #fff; color: var(--tinta); white-space: nowrap; }
+.botao-claro.vermelho { border-color: var(--despesa); color: var(--despesa); }
+.botoes { display: flex; align-items: center; gap: 12px; }
 .campo { width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; font: inherit; }
 .formulario label { display: block; margin-bottom: 14px; font-weight: 600; }
 
@@ -144,6 +147,7 @@ h2 { margin: 4px 0 12px; font-size: 1.125rem; font-weight: 500; }
 .info { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 16px 0; border-top: 1px solid var(--linha); }
 .info span { display: block; }
 .acao { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 16px; border-top: 1px solid var(--linha); }
+.acao + .acao { margin-top: 16px; }
 .aviso { text-align: center; color: var(--suave); font-size: .8125rem; }
 
 .etapas { display: flex; justify-content: space-between; margin: 16px 0; padding: 0; list-style: none; color: var(--suave); font-size: .875rem; }

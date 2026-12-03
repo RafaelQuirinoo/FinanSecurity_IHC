@@ -10,6 +10,8 @@ const config = {
     password: process.env.DB_PASSWORD || "",
     // Quando MySQL de hospedagem exigir SSL: use DB_SSL=true nesses casos.
     ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+    // Necessário para o MySQL 8 sem SSL (rede interna do Railway).
+    allowPublicKeyRetrieval: true,
     multipleStatements: true
 };
 

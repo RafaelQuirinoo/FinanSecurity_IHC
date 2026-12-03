@@ -374,6 +374,48 @@ function salvarMovimentacao(evento) {
     }).catch(mostrarErro);
 }
 
+// Mostra as contas do usuário e o saldo total
+function abrirContas() {
+    mostrarTela("contas");
+    const lista = pegar("lista-contas");
+    lista.innerHTML = "";
+
+    let total = 0;
+    contas.forEach(function (conta) {
+        total += Number(conta.saldo);
+
+        const texto = document.createElement("div");
+        texto.className = "item-texto";
+        texto.appendChild(criar("span", "item-titulo", conta.nome));
+        texto.appendChild(criar("span", "item-info", "Criada em " + formatarData(conta.criado_em)));
+
+        const item = document.createElement("li");
+        item.className = "conta";
+        item.appendChild(texto);
+        item.appendChild(criar("span", "item-valor valor", formatarMoeda(conta.saldo)));
+        lista.appendChild(item);
+    });
+
+    if (contas.length === 0) {
+        lista.innerHTML = '<li class="vazio">Você ainda não tem contas.</li>';
+    }
+    pegar("c-total").textContent = formatarMoeda(total);
+}
+
+// Cadastra uma conta nova
+function criarConta(evento) {
+    evento.preventDefault();
+    const form = pegar("form-nova-conta");
+
+    enviar("/contas", {
+        nome: form.nome.value,
+        saldo: form.saldo.value || 0
+    }).then(carregarDados).then(function () {
+        form.reset();
+        abrirContas();
+    }).catch(mostrarErro);
+}
+
 function salvarUsuario(evento) {
     evento.preventDefault();
     const form = pegar("form-usuario");

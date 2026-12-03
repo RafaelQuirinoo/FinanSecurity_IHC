@@ -64,7 +64,7 @@ body {
 .lista li { padding: 14px 20px; border-bottom: 1px solid var(--linha); }
 .lista li:last-child { border: 0; }
 
-.item, .notificacao { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.item, .notificacao, .conta { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .item-texto { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .item-titulo { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-info { color: var(--suave); font-size: .8125rem; }

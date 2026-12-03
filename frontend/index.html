@@ -13,6 +13,7 @@
             <nav class="menu" id="menu" hidden>
                 <button class="link" onclick="abrirVisao()">Visão geral</button>
                 <button class="link" onclick="abrirMovimentacoes()">Movimentações</button>
+                <button class="link" onclick="abrirContas()">Contas</button>
                 <button class="link" onclick="sair()">Sair</button>
             </nav>
             <span class="usuario" id="usuario"></span>
@@ -182,6 +183,26 @@
 
                 <button class="botao-escuro" onclick="abrirVisao()">Voltar à visão geral</button>
             </div>
+        </section>
+
+        <section class="tela estreita" id="tela-contas" hidden>
+            <h1>Contas</h1>
+            <p class="suave">Veja suas contas e cadastre novas.</p>
+
+            <div class="cartao"><span class="suave">Saldo total</span><strong class="grande valor" id="c-total"></strong></div>
+
+            <section class="bloco">
+                <ul class="lista" id="lista-contas"></ul>
+            </section>
+
+            <section class="bloco">
+                <h2>Nova conta</h2>
+                <form class="cartao formulario" onsubmit="criarConta(event)" id="form-nova-conta">
+                    <label>Nome da conta <input class="campo" name="nome" maxlength="100" placeholder="Ex.: Conta corrente" required></label>
+                    <label>Saldo inicial (R$) <input class="campo" name="saldo" type="number" min="0" step="0.01"></label>
+                    <button class="botao-escuro" type="submit">Criar conta</button>
+                </form>
+            </section>
         </section>
 
         <section class="tela estreita" id="tela-nova" hidden>
